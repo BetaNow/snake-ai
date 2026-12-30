@@ -11,7 +11,7 @@ from helper import plot
 MODEL_NUMBER = "00"
 MAX_MEMORY = 100_000
 BATCH_SIZE = 1000
-LR = .01
+LR = .001
 
 
 class Agent:
@@ -123,22 +123,26 @@ def get_state(game) -> np.array:
         "D": game.direction == Direction.DOWN
     }
 
-    def danger_check(direction_keys):
+    # Clockwise order, to find what is on the right and on the left of the snake
+    clock_wise = ["R", "D", "L", "U"]
+    current = next(i for i, key in enumerate(clock_wise) if directions[key])
+
+    def danger_check(turn):
         """
         Check for danger
 
-        :param direction_keys: - The direction keys
+        :param turn: - 0 for straight, 1 for right, -1 for left
         :return: True if there is danger, False otherwise
         """
-        return any(directions[key] and game.is_collision(points[key]) for key in direction_keys)
+        return game.is_collision(points[clock_wise[(current + turn) % 4]])
 
     state = [
         # Danger straight
-        danger_check(["L", "R", "U", "D"]),
+        danger_check(0),
         # Danger right
-        danger_check(["U", "D", "R", "L"]),
+        danger_check(1),
         # Danger left
-        danger_check(["D", "U", "L", "R"]),
+        danger_check(-1),
 
         # Move direction
         directions["L"],
@@ -148,8 +152,8 @@ def get_state(game) -> np.array:
 
         # Food location
         game.food.x < game.head.x,  # food left
-        game.food.x < game.head.x,  # food right
-        game.food.y > game.head.y,  # food up
+        game.food.x > game.head.x,  # food right
+        game.food.y < game.head.y,  # food up
         game.food.y > game.head.y,  # food down
     ]
 
